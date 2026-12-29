@@ -1,0 +1,87 @@
+# pr-deck example configuration.
+# Copy to ~/.config/pr-deck/config.toml (or point PRD_CONFIG at it) and
+# replace every example value with your own. Tokens never go in this file:
+# they come from the environment or from a *_cmd you choose (keychain, pass, ...).
+
+# Environments in merge order: a PR tagged with an earlier env merges first.
+envs = ["eng", "prod"]
+
+# PRs whose plan changes production carry this GitHub label (shown as ▲).
+production_label = "prod-change"
+# ...and also obey the merge windows below.
+production_label_is_critical = true
+
+[github]
+api_url = "https://api.github.com"     # GitHub Enterprise: https://ghe.example/api/v3
+web_host = "github.com"                # host in PR URLs (used to read agent transcripts)
+query = ""                             # extra search qualifiers, e.g. "org:example-org"
+merge_method = "squash"                # squash | merge | rebase
+token_env = ["GITHUB_TOKEN", "GH_TOKEN"]
+token_cmd = ["gh", "auth", "token"]    # used when no token_env is set
+ignore_commenters = ["github-actions", "claude-review", "renovate", "example-bot"]  # not human (💬); *[bot] never is
+
+[jira]
+base_url = "https://example.atlassian.net"
+email = "you@example.com"
+token_env = "JIRA_API_TOKEN"
+# token_cmd = ["security", "find-generic-password", "-s", "pr-deck-jira", "-w"]
+projects = []                          # e.g. ["ABC"]; empty accepts any KEY-123
+short_len = 22                         # max length of the short topic form (t renames it)
+
+[review]
+channel = "#team-reviews"              # where review requests are posted; "" turns tracking off
+remind_after = "5h"                    # posted, still no review → ◔ overdue + one toast
+token_env = "SLACK_TOKEN"              # user token with search:read and chat:write (P posts review requests)
+# token_cmd defaults (macOS) to the Keychain item `prd slack login` writes:
+# token_cmd = ["security", "find-generic-password", "-s", "pr-deck", "-a", "slack", "-w"]
+skip_drafts = true
+
+[merge_windows]
+# Critical PRs may only merge inside these windows. Remove `days` to disable.
+applies_to = ["env:prod", "label:critical"]
+days = ["mon", "tue", "wed", "thu", "fri"]
+slots = ["09:00-12:00", "14:00-17:00"]
+timezone = "Local"
+block_holiday = true
+block_day_before_holiday = true
+holidays_ics = "https://calendar.example/team-holidays.ics"   # URL or file path
+holidays = []                          # extra YYYY-MM-DD dates
+outside_window = "schedule"            # schedule (m offers the next opening) | block
+remind_before = "10m"                  # toast before a scheduled merge fires
+missed_window = "next_window"          # asleep at the opening: catch up if still open, else roll over
+
+[why]
+transcripts_dir = "~/.claude/projects" # Claude Code session transcripts
+
+[herdr]
+# socket_path defaults to $HERDR_SOCKET_PATH (set inside herdr).
+source = "custom:pr-deck"
+toasts = true
+position = "top-right"
+recall_at = "17:30"                    # daily "⚑ need you" nudge; "" disables
+# Outside herdr, toasts can go through any command:
+# notify_cmd = ["terminal-notifier", "-title", "{title}", "-message", "{body}"]
+
+[deck]
+refresh = "60s"
+stale_warn = "10m"
+stale_after = "14d"                    # yellow age and the recall "stale" sort past this
+# open_cmd = ["open"]
+# copy_cmd = ["pbcopy"]
+# Short repo names on the rows (display and / filter only): alias = "repo name".
+# repo_aliases = { INFRA = "sample-platform", APPS = "sample-apps" }
+# Nerd Font glyph before the repo on the rows, keyed by alias or repo name.
+# Rows with no icon get a blank of the same width. Examples:
+# nf-md-terraform, nf-fa-cloud (Cloudflare), nf-oct-package (app), nf-fa-github.
+# repo_icons = { INFRA = "\U000F1062", EDGE = "\uf0c2", APPS = "\uf487", GH = "\uf09b" }
+
+[ci]
+# Check names whose failures show as flaky (CI ✗~) instead of CI ✗.
+# known_flaky = ["e2e (chromium)"]
+
+# Notes from the diff pager (v, then c on a line) go to firstmate's captain
+# inbox: $bin/fm-inbox.sh note -- "<PR url> <file>:<line> <text>" with FM_HOME=home.
+# Leave unset to turn notes off. pr-deck never posts these to GitHub.
+[firstmate]
+# home = "~/code/firstmate"
+# bin = "~/code/firstmate/bin"
